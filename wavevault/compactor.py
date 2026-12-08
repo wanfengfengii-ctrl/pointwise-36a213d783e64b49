@@ -17,6 +17,9 @@ class Compactor:
             self.checkpoint.install(prepared, through)
             with self.journal.commit_gate:
                 self.journal.retire_others()
-                self.journal.reset()
+                # Keep frames newer than the published checkpoint so a batch
+                # confirmed while this compaction was in flight survives both
+                # crashes and later directory reopenings.
+                self.journal.compact_tail(through)
             self.state.prune()
             return through

@@ -38,3 +38,28 @@ def read_record(disk, fd, offset, file_size):
     if not rows:
         raise FormatError('empty journal batch')
     return Record(serial, rows), next_offset
+
+
+def read_frame(disk, fd, offset, file_size):
+    """Read one journal frame and validate it.
+
+    Returns the serial, decoded rows and the exact bytes of the frame on disk
+    together with the offset of the following frame.
+    """
+    header = disk.read(fd, HEADER.size, offset)
+    if len(header) != HEADER.size:
+        raise FormatError('short journal header')
+    magic, serial, size, digest = HEADER.unpack(header)
+    if magic != MAGIC or serial <= 0 or size > MAX_BATCH_BODY or size < 4:
+        raise FormatError('invalid journal header')
+    next_offset = offset + HEADER.size + size
+    if next_offset > file_size:
+        raise FormatError('short journal body')
+    body = disk.read(fd, size, offset + HEADER.size)
+    if len(body) != size or checksum(body) != digest:
+        raise FormatError('journal body checksum mismatch')
+    rows = decode_rows(body)
+    if not rows:
+        raise FormatError('empty journal batch')
+    frame = header + body
+    return serial, rows, frame, next_offset

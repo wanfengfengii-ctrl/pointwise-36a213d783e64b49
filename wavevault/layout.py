@@ -3,6 +3,7 @@ import re
 JOURNAL = 'journal.bin'
 CURRENT = 'CURRENT'
 CURRENT_TEMP = '.current.tmp'
+JOURNAL_TEMP = '.journal.tmp'
 _RUN = re.compile(r'run-([1-9][0-9]*)\.bin\Z')
 _TEMP = re.compile(r'run-([1-9][0-9]*)\.tmp\Z')
 _SEGMENT = re.compile(r'journal-([1-9][0-9]*)\.bin\Z')
